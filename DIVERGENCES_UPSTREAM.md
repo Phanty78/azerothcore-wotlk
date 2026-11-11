@@ -1,9 +1,9 @@
 # Écart avec AzerothCore upstream
 
-État au 2026-11-03, branche `feature/mod-world-party-scaling`.
+État au 2026-11-11, branches `master` et `feature/mod-world-party-scaling` (même commit).
 
-- Upstream comparé : `5c5fe0bed` (`master`)
-- Dernière fusion : `e62ab7206` (upstream `5c5fe0bed`)
+- Upstream comparé : `0ebbf6f89` (`master`)
+- Dernière fusion : `7411801c2` (upstream `0ebbf6f89`, 63 commits)
 - Aucun commit upstream en retard au moment de la fusion ; aucun rebuild lancé.
 
 ## Réponse courte
@@ -17,20 +17,36 @@
 - **Modules :** un seul est suivi dans le dépôt serveur, `mod-world-party-scaling` (copie
   vendorisée). Les dix autres, dont `mod-six-player-party`, sont des dépôts git séparés, ignorés
   par le dépôt serveur.
-- **Upstream :** les 25 commits jusqu'à `5c5fe0bed` sont fusionnés dans `e62ab7206` ; aucun
+- **Upstream :** les 63 commits jusqu'à `0ebbf6f89` sont fusionnés dans `7411801c2` ; aucun
   rebuild n'a été lancé.
 
-## Dernière fusion upstream (25 commits)
+## Dernière fusion upstream (63 commits)
 
-- **Scripts raids/donjons :** corrections Trial of the Crusader (Northrend Beasts, Anub'arak,
-  Twin Val'kyr, Touch of Light and Darkness), Ulduar (Algalon, Hodir), Karazhan (IDs DBC, Kil'rek,
-  Servant Quarters), Black Temple (Illidan, IDs), Onyxia (Lava Fissures), Durnholde (Armorer) et
-  Icecrown Citadel (Putricide).
-- **Core :** un seul pet courant par personnage, corrections vehicle (embarquement/attaque) avec
-  test, `.mute`/`.unmute` appliqués aux comptes à l'écran de sélection, hook de loot inter-faction,
-  migration `acore_string` en lignes (breaking change).
-- **DB :** imports de fichiers en attente et nouveaux SQL `db_characters`/`db_world`.
-- **Refactor :** instance Trial of the Crusader et Anub'arak alignés sur les standards C++.
+- **Core :** `ModuleDatabasePool` passe en asynchrone (API changée, voir plus bas), nouvel
+  `ItemRecovery` (objets rendus tels quels, suivi vendu/désenchanté, option
+  `ItemDelete.Disenchant`), resynchronisation de l'état de vol après `Fear`/`Confuse`, hook
+  `OnPlayerCanSpeakUnlearnedLanguage`, taunt immunisé qui génère de l'aggro, `Deterrence` conservée
+  sous `Dismantle` en double wielding, pas d'assistance tierce sur les duellistes, `Retribution Aura`
+  qui ne rate plus, `Seal of Righteousness` arrondi, `Rising Anger` cumulé entre vassaux Snobold,
+  `Life Tap` corrigé, `Sword Spec`/`Sudden Death`, `Glyph of Disease`, `Molten Armor` vs `Combustion`,
+  `Oil of Immolation`, pets DK affectés par le hâte, `Prowl` débloqué, sorts de gameobject sans
+  propriétaire énergisés sur leur cible, base de données de modules asynchrone.
+- **Scripts raids/donjons :** Ulduar (Razorscale réécrit, Freya/Ward of Life, Thorim, Flame
+  Leviathan, Yogg-Saron, Runic Colossus, XT-002), Sunwell (IDs DBC, état de la barrière de feu),
+  Trial of the Crusader (Val'kyr lootables, déblocage ToGC), Karazhan (minuteur de triche de
+  Medivh, échecs), Obsidian Sanctum (portail du Crépuscule), Terokkar (embuscade Thandol Span),
+  DK/Warlock/Warrior/Paladin (sorts).
+- **DB :** 22 mises à jour importées (1 `db_characters`, 21 `db_world`) — loot, SAI, conditions,
+  sorts, quêtes, modèles de créatures, objets.
+- **CI :** publication d'une image Docker ACDB, suite e2e de récupération d'objets.
+
+### Impact sur les modules
+
+`ModuleDatabasePool` expose désormais `SetConnectionInfo(info, asyncThreads, synchThreads)` et
+répartit les requêtes entre connexions async et synch : chaque prepared statement doit être marqué
+`CONNECTION_ASYNC`, `CONNECTION_SYNCH` ou `CONNECTION_BOTH` selon les appels qui l'utilisent. Un
+statement absent de la connexion sur laquelle il tourne déclenche un assert. Aucun module du
+répertoire `modules/` n'implémente ce pool aujourd'hui, donc pas de correctif module nécessaire.
 
 ## Ce qui reste dans le core
 
@@ -60,7 +76,7 @@
 2. Sortir `mod-world-party-scaling` du dépôt serveur et le cloner comme les autres, si son dépôt
    public est à jour.
 3. Garder `mod-six-player-party` en dépôt séparé, avec le hook core documenté dans `docs/CORE.md`.
-4. Refaire un merge upstream régulièrement : la dernière fusion est `5c5fe0bed`.
+4. Refaire un merge upstream régulièrement : la dernière fusion est `0ebbf6f89` (`7411801c2`).
 
 ## État déployé
 
@@ -69,5 +85,6 @@ Le conteneur `ac-worldserver` n'a pas été rebuild : il tourne encore sur l'anc
 du dépôt serveur sans le module donne 5.
 
 La fusion upstream est purement Git : aucun rebuild n'a été lancé. La prochaine compilation devra
-aussi appliquer les mises à jour DB apportées par upstream, notamment la migration `acore_string`
-(breaking change) et les nouveaux fichiers SQL `db_characters`/`db_world`.
+aussi appliquer les mises à jour DB apportées par upstream : la migration `acore_string`
+(breaking change), puis les 22 nouveaux fichiers SQL de cette fusion (1 `db_characters`, 21
+`db_world`). L'option `ItemDelete.Disenchant` (défaut `0`) n'a pas besoin d'être activée.
