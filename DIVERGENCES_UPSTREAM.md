@@ -1,10 +1,12 @@
 # Écart avec AzerothCore upstream
 
-État au 2026-11-11, branches `master` et `feature/mod-world-party-scaling` (même commit).
+État au 2026-11-22, branche `master` (`3a64e4b7a`) ; `feature/mod-world-party-scaling` reste
+à `68beab6f3`.
 
-- Upstream comparé : `0ebbf6f89` (`master`)
-- Dernière fusion : `7411801c2` (upstream `0ebbf6f89`, 63 commits)
-- Aucun commit upstream en retard au moment de la fusion ; aucun rebuild lancé.
+- Upstream comparé : `0db8751d6` (`master`)
+- Dernière fusion : `24acc74f8` (upstream `0db8751d6`, 135 commits), suivie de `3a64e4b7a`
+- Aucun commit upstream en retard après la fusion ; images reconstruites depuis `master` (voir
+  « État déployé »).
 
 ## Réponse courte
 
@@ -17,36 +19,40 @@
 - **Modules :** un seul est suivi dans le dépôt serveur, `mod-world-party-scaling` (copie
   vendorisée). Les dix autres, dont `mod-six-player-party`, sont des dépôts git séparés, ignorés
   par le dépôt serveur.
-- **Upstream :** les 63 commits jusqu'à `0ebbf6f89` sont fusionnés dans `7411801c2` ; aucun
-  rebuild n'a été lancé.
+- **Upstream :** les 135 commits jusqu'à `0db8751d6` sont fusionnés dans `24acc74f8` ; les images
+  ont été reconstruites depuis `master` (`3a64e4b7a`) et les conteneurs recréés.
 
-## Dernière fusion upstream (63 commits)
+## Dernière fusion upstream (135 commits)
 
-- **Core :** `ModuleDatabasePool` passe en asynchrone (API changée, voir plus bas), nouvel
-  `ItemRecovery` (objets rendus tels quels, suivi vendu/désenchanté, option
-  `ItemDelete.Disenchant`), resynchronisation de l'état de vol après `Fear`/`Confuse`, hook
-  `OnPlayerCanSpeakUnlearnedLanguage`, taunt immunisé qui génère de l'aggro, `Deterrence` conservée
-  sous `Dismantle` en double wielding, pas d'assistance tierce sur les duellistes, `Retribution Aura`
-  qui ne rate plus, `Seal of Righteousness` arrondi, `Rising Anger` cumulé entre vassaux Snobold,
-  `Life Tap` corrigé, `Sword Spec`/`Sudden Death`, `Glyph of Disease`, `Molten Armor` vs `Combustion`,
-  `Oil of Immolation`, pets DK affectés par le hâte, `Prowl` débloqué, sorts de gameobject sans
-  propriétaire énergisés sur leur cible, base de données de modules asynchrone.
-- **Scripts raids/donjons :** Ulduar (Razorscale réécrit, Freya/Ward of Life, Thorim, Flame
-  Leviathan, Yogg-Saron, Runic Colossus, XT-002), Sunwell (IDs DBC, état de la barrière de feu),
-  Trial of the Crusader (Val'kyr lootables, déblocage ToGC), Karazhan (minuteur de triche de
-  Medivh, échecs), Obsidian Sanctum (portail du Crépuscule), Terokkar (embuscade Thandol Span),
-  DK/Warlock/Warrior/Paladin (sorts).
-- **DB :** 22 mises à jour importées (1 `db_characters`, 21 `db_world`) — loot, SAI, conditions,
-  sorts, quêtes, modèles de créatures, objets.
-- **CI :** publication d'une image Docker ACDB, suite e2e de récupération d'objets.
+- **Core :** dégâts de chute plafonnés par le temps de chute rapporté (#28383, moins de morts
+  hardcore en chute), partage des dégâts sans les absorbs/résistances du receveur (#28445), cumul
+  des `Spellsteal` répétés (#28521), état de remboursement abandonné au sertissage/enchantement et
+  lignes orphelines supprimées, auras d'objets supprimés retirées à la connexion, réputation
+  d'Alterac Valley corrigée, quêtes `QUEST_FLAGS_RAID` acceptées en raid (#28336), surcharge
+  `Pet::GetNativeObjectScale` supprimée (taille visuelle des pets désormais native via
+  `DisplayScale`, changement de comportement silencieux).
+- **Scripts raids/donjons :** vague de 30 correctifs sniffés sur Trial of the Crusader (ToGC) ;
+  neuf scripts d'instance alignés sur les standards de code, notamment Trial of the Champion,
+  Halls of Reflection, Pit of Saron, Forge of Souls, Icecrown Citadel, Ruby Sanctum et Naxxramas.
+- **Commandes / RBAC :** `.groupsummon` devient `.group summon` (#28534) ; `Instance.GMSummonPlayer`
+  est supprimé au profit de la permission RBAC 54 « Summon non-GM players into instances », qui
+  conditionne `.summon` de joueurs non-GM en instance et est accordée par défaut au rôle 192.
+- **DB :** 39 mises à jour `db_world` (`2026_11_12_00` → `2026_11_22_02`) et 2 `db_auth`, dont
+  `2026_11_22_00` (RBAC 54).
+- **Impact sur le fork :** aucune personnalisation perdue. Régénération vanilla
+  (`CONFIG_VANILLA_REGEN`), coûts de sorts vanilla (`SpellMgr` + table `vanilla_spell_cost`), taux
+  créatures 1.35× via `conf/dist/env.ac` (`AC_RATE_CREATURE_*`), groupes de 6 via
+  `mod-six-player-party`, hardcore remplacé par `mod-challenge-modes` et mises à jour SQL
+  rangs/factions (`2026_10_*`) restent intacts. Huit fichiers sont touchés des deux côtés, sans
+  conflit textuel ni sémantique ; seule même ligne écrite deux fois : créature 10817,
+  `faction = 1055`, valeur identique.
 
 ### Impact sur les modules
 
-`ModuleDatabasePool` expose désormais `SetConnectionInfo(info, asyncThreads, synchThreads)` et
-répartit les requêtes entre connexions async et synch : chaque prepared statement doit être marqué
-`CONNECTION_ASYNC`, `CONNECTION_SYNCH` ou `CONNECTION_BOTH` selon les appels qui l'utilisent. Un
-statement absent de la connexion sur laquelle il tourne déclenche un assert. Aucun module du
-répertoire `modules/` n'implémente ce pool aujourd'hui, donc pas de correctif module nécessaire.
+Upstream n'a modifié aucun fichier sous `modules/` : `mod-world-party-scaling` (vendorisé) et les
+dépôts imbriqués (`mod-challenge-modes`, `mod-hunger-thirst`, etc.) sont inchangés. Aucun module
+du répertoire n'utilise `Instance.GMSummonPlayer` ni `.groupsummon` : la refonte des commandes et
+la RBAC 54 ne demandent aucun correctif module.
 
 ## Ce qui reste dans le core
 
@@ -76,15 +82,13 @@ répertoire `modules/` n'implémente ce pool aujourd'hui, donc pas de correctif 
 2. Sortir `mod-world-party-scaling` du dépôt serveur et le cloner comme les autres, si son dépôt
    public est à jour.
 3. Garder `mod-six-player-party` en dépôt séparé, avec le hook core documenté dans `docs/CORE.md`.
-4. Refaire un merge upstream régulièrement : la dernière fusion est `0ebbf6f89` (`7411801c2`).
+4. Refaire un merge upstream régulièrement : la dernière fusion est `0db8751d6` (`24acc74f8`).
 
 ## État déployé
 
-Le conteneur `ac-worldserver` n'a pas été rebuild : il tourne encore sur l'ancien binaire hardcodé
-6. Un rebuild depuis ce checkout inclut `modules/mod-six-player-party` et donne 6 ; un clone propre
-du dépôt serveur sans le module donne 5.
-
-La fusion upstream est purement Git : aucun rebuild n'a été lancé. La prochaine compilation devra
-aussi appliquer les mises à jour DB apportées par upstream : la migration `acore_string`
-(breaking change), puis les 22 nouveaux fichiers SQL de cette fusion (1 `db_characters`, 21
-`db_world`). L'option `ItemDelete.Disenchant` (défaut `0`) n'a pas besoin d'être activée.
+Les images `worldserver` et `authserver` ont été reconstruites depuis `master` (fusion
+`24acc74f8` incluse, plus `3a64e4b7a`) et les conteneurs recréés via `docker compose`. Les mises à
+jour SQL de la fusion sont appliquées au démarrage : 39 fichiers `db_world` et 2 `db_auth`, dont
+`2026_11_22_00` pour la RBAC 54, désormais active. Le worldserver inclut
+`modules/mod-six-player-party` (6 joueurs par groupe) et les patchs vanilla du fork ; un clone
+propre du dépôt sans le module donnerait 5.
