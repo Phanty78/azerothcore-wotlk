@@ -740,7 +740,7 @@ moteur, et le pont s'appuie sur son API publique `LoadState` / `RemoveState`.
 .teleport name npc name|id|guid [$joueur] $pnj   # ... devant un PNJ précis
 .teleport group $lieu                            # toi + ton groupe (ou le groupe du joueur sélectionné)
 .summon [$joueur]                                # l'amène à toi (marche hors ligne)
-.groupsummon [$joueur]                           # l'amène lui + son groupe
+.group summon [$joueur]                          # l'amène lui + son groupe (cible connectée)
 .appear [$joueur]                                # toi vers lui (marche hors ligne : sa dernière position)
 .unstuck [$joueur] [inn|graveyard|startzone]     # débloque un joueur (défaut : sa pierre de foyer)
 .teleport add $nom   |   .teleport del $nom      # ajoute/retire ta position actuelle à la liste des lieux
@@ -751,6 +751,13 @@ Les préfixes uniques fonctionnent : `.tele` = `.teleport`. Le joueur peut être
 **ou** sélectionné à la souris. Pour un lieu précis, il doit exister dans la liste des lieux
 (`.lookup teleport ...`) — il n'y a pas de téléport par coordonnées pour un tiers : dans ce cas
 `.go xyz` jusqu'au point voulu, `.teleport add $nom`, puis `.teleport name $joueur $nom`.
+
+`.summon` en instance : une cible non-GM exige la permission RBAC **54** (*Summon non-GM players
+into instances*, accordée à tous par défaut via le rôle 192 — révocable par rôle ou par compte),
+et la copie d'instance est choisie d'après le liage de la cible ou de son chef de groupe :
+impossible d'amener un joueur dans une copie où il n'est pas déjà lié. Une cible hors ligne est
+téléportée à ta position à sa prochaine connexion. `.group summon` exige une cible connectée et
+est refusé depuis un champ de bataille ou une arène.
 
 ### Déplacements, recherche, contenu
 
