@@ -1,10 +1,10 @@
 # Écart avec AzerothCore upstream
 
-État au 2026-11-22, branche `master` (`3a64e4b7a`) ; `feature/mod-world-party-scaling` reste
+État au 2026-11-27, branche `master` (`d077d6fca`) ; `feature/mod-world-party-scaling` reste
 à `68beab6f3`.
 
-- Upstream comparé : `0db8751d6` (`master`)
-- Dernière fusion : `24acc74f8` (upstream `0db8751d6`, 135 commits), suivie de `3a64e4b7a`
+- Upstream comparé : `8e27b161d` (`master`)
+- Dernière fusion : `d077d6fca` (upstream `8e27b161d`, 52 commits)
 - Aucun commit upstream en retard après la fusion ; images reconstruites depuis `master` (voir
   « État déployé »).
 
@@ -19,40 +19,36 @@
 - **Modules :** un seul est suivi dans le dépôt serveur, `mod-world-party-scaling` (copie
   vendorisée). Les dix autres, dont `mod-six-player-party`, sont des dépôts git séparés, ignorés
   par le dépôt serveur.
-- **Upstream :** les 135 commits jusqu'à `0db8751d6` sont fusionnés dans `24acc74f8` ; les images
-  ont été reconstruites depuis `master` (`3a64e4b7a`) et les conteneurs recréés.
+- **Upstream :** les 52 commits jusqu'à `8e27b161d` sont fusionnés dans `d077d6fca` ; les images
+  ont été reconstruites depuis `master` et les conteneurs recréés.
 
-## Dernière fusion upstream (135 commits)
+## Dernière fusion upstream (52 commits)
 
-- **Core :** dégâts de chute plafonnés par le temps de chute rapporté (#28383, moins de morts
-  hardcore en chute), partage des dégâts sans les absorbs/résistances du receveur (#28445), cumul
-  des `Spellsteal` répétés (#28521), état de remboursement abandonné au sertissage/enchantement et
-  lignes orphelines supprimées, auras d'objets supprimés retirées à la connexion, réputation
-  d'Alterac Valley corrigée, quêtes `QUEST_FLAGS_RAID` acceptées en raid (#28336), surcharge
-  `Pet::GetNativeObjectScale` supprimée (taille visuelle des pets désormais native via
-  `DisplayScale`, changement de comportement silencieux).
-- **Scripts raids/donjons :** vague de 30 correctifs sniffés sur Trial of the Crusader (ToGC) ;
-  neuf scripts d'instance alignés sur les standards de code, notamment Trial of the Champion,
-  Halls of Reflection, Pit of Saron, Forge of Souls, Icecrown Citadel, Ruby Sanctum et Naxxramas.
-- **Commandes / RBAC :** `.groupsummon` devient `.group summon` (#28534) ; `Instance.GMSummonPlayer`
-  est supprimé au profit de la permission RBAC 54 « Summon non-GM players into instances », qui
-  conditionne `.summon` de joueurs non-GM en instance et est accordée par défaut au rôle 192.
-- **DB :** 39 mises à jour `db_world` (`2026_11_12_00` → `2026_11_22_02`) et 2 `db_auth`, dont
-  `2026_11_22_00` (RBAC 54).
-- **Impact sur le fork :** aucune personnalisation perdue. Régénération vanilla
-  (`CONFIG_VANILLA_REGEN`), coûts de sorts vanilla (`SpellMgr` + table `vanilla_spell_cost`), taux
-  créatures 1.35× via `conf/dist/env.ac` (`AC_RATE_CREATURE_*`), groupes de 6 via
-  `mod-six-player-party`, hardcore remplacé par `mod-challenge-modes` et mises à jour SQL
-  rangs/factions (`2026_10_*`) restent intacts. Huit fichiers sont touchés des deux côtés, sans
-  conflit textuel ni sémantique ; seule même ligne écrite deux fois : créature 10817,
-  `faction = 1055`, valeur identique.
+- **Core :** port de **SpellHistory** (#28578) — les cooldowns migrent de `Player`/`Pet`/`Creature`
+  vers `Spells/SpellHistory` ; schéma `character_spell_cooldown`/`pet_spell_cooldown` migré
+  (`categoryId`, `categoryEnd`, `needSend` supprimé) et nouvelle table `character_pet_autocast` ;
+  snapshot du pourcentage de soin sur les HoT (#28558) ; `ALLOW_CAST_WHILE_CASTING` déclenché
+  (#28541) ; créatures tuées en vol qui tombent (#28485) mais pas les enracinées (#28583) ;
+  éjection des passagers morts de véhicule (#28206), sorties sous le sol évitées (#28542) ;
+  autocast des familiers temporaires sauvegardé (#28561) et activé par défaut (#28480).
+- **Scripts raids :** Sapphiron (#28559, #28568 : timing, l'Ice Block ne protège plus les mêlées),
+  Cristal d'Obedience (#28569), Overload de Flame Leviathan implémenté (#28528), ToC pics et
+  Twin Val'kyr (#28582, #28539), phase 3 de Malchezaar (#28549), Al'ar (#28570), Malacrass
+  (#28556), Archimonde (#28547), lockdown Wintergrasp/VoA (#28575, #28537).
+- **DB :** 16 mises à jour `db_world`, 2 `db_characters` (dont la migration SpellHistory
+  `2026_11_27_00`) ; Poison Water réservée aux Taurens (#28566), anneau de Nozdormu sans
+  duplication (#28574), maîtrises d'alchimie (#28550), Darkmoon (#28560), Hyènes de Gordok
+  (#28555).
+- **Impact sur le fork :** aucune personnalisation perdue ; aucun conflit au merge (six fichiers
+  touchés des deux côtés, hunks distincts). Une adaptation module : `mod-combat-ai` utilisait
+  `Creature::GetSpellCooldown`, supprimée par le port SpellHistory — remplacée par
+  `GetSpellHistory()->IsReady(spellInfo)` (`mod-combat-ai@339b0ae`).
 
 ### Impact sur les modules
 
-Upstream n'a modifié aucun fichier sous `modules/` : `mod-world-party-scaling` (vendorisé) et les
-dépôts imbriqués (`mod-challenge-modes`, `mod-hunger-thirst`, etc.) sont inchangés. Aucun module
-du répertoire n'utilise `Instance.GMSummonPlayer` ni `.groupsummon` : la refonte des commandes et
-la RBAC 54 ne demandent aucun correctif module.
+Upstream n'a modifié aucun fichier sous `modules/`. La seule adaptation est le correctif
+`mod-combat-ai` ci-dessus ; aucun autre module n'utilise les APIs cooldown supprimées
+(`GetSpellCooldown`/`AddSpellCooldown`/etc., vérifié par grep sur tous les modules).
 
 ## Ce qui reste dans le core
 
@@ -82,13 +78,17 @@ la RBAC 54 ne demandent aucun correctif module.
 2. Sortir `mod-world-party-scaling` du dépôt serveur et le cloner comme les autres, si son dépôt
    public est à jour.
 3. Garder `mod-six-player-party` en dépôt séparé, avec le hook core documenté dans `docs/CORE.md`.
-4. Refaire un merge upstream régulièrement : la dernière fusion est `0db8751d6` (`24acc74f8`).
+4. Refaire un merge upstream régulièrement : la dernière fusion est `8e27b161d` (`d077d6fca`).
 
 ## État déployé
 
-Les images `worldserver` et `authserver` ont été reconstruites depuis `master` (fusion
-`24acc74f8` incluse, plus `3a64e4b7a`) et les conteneurs recréés via `docker compose`. Les mises à
-jour SQL de la fusion sont appliquées au démarrage : 39 fichiers `db_world` et 2 `db_auth`, dont
-`2026_11_22_00` pour la RBAC 54, désormais active. Le worldserver inclut
-`modules/mod-six-player-party` (6 joueurs par groupe) et les patchs vanilla du fork ; un clone
-propre du dépôt sans le module donnerait 5.
+Les images `db-import`, `worldserver` et `authserver` ont été reconstruites depuis `master`
+(fusion `d077d6fca`) et les conteneurs recréés via `docker compose`. Les mises à jour SQL sont
+appliquées par le service `db-import` (l'updater intégré du worldserver est désactivé dans
+l'image : `AC_UPDATES_ENABLE_DATABASES=0`) : 18 fichiers ce 27 novembre, dont la migration
+SpellHistory de schéma. Contrôles post-déploiement : monde démarré sans erreur (le seul « Can't
+set process priority class » est l'avertissement Docker habituel), ports 8085 et 3724 en écoute,
+`character_settings` (38), `vanilla_spell_cost` (370), rangs/factions restaurés intacts. Le
+worldserver inclut toujours `mod-six-player-party` (6 joueurs par groupe) et les patchs vanilla ;
+un clone propre du dépôt sans le module donnerait 5. Rollback :
+`backups/predeploy-20261127-175101` (dumps MySQL + `rollback-images.txt`).
