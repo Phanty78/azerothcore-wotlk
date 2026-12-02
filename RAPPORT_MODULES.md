@@ -1,6 +1,77 @@
 # Rapport de mise à jour des modules
 
-Audit du 2026-11-03. Les mises à jour git ont été appliquées ensuite ; aucun rebuild ni restart n'a été lancé.
+## Audit du 2026-12-02
+
+Méthode : `git ls-remote` et API GitHub (lecture seule) pour l'audit, puis `git pull --ff-only`
+et `git clone` pour l'application. Aucun build, aucun redémarrage, aucun push.
+
+### Mise à jour appliquée
+
+- `mod-forever-journal` : `988a1d3` (2.7.0, 2026-11-02) → `36d0f1d` (2.8.0, 2026-11-05).
+  Addon seulement : tri des collections par date d'obtention, ouverture sur une entrée,
+  `Journal.toc` 2.7.0 → 2.8.0. Les 2 commits amont ne touchent que `addon/`, `README.md` et
+  `tools/addon_smoke_test.lua`. La modification locale non commitée
+  `data/sql/db-world/updates/mod_forever_journal_script_spells.sql` (152 ajouts / 300
+  suppressions) est conservée. Aucun rebuild ni SQL à appliquer.
+
+Modules non créés localement et déjà à jour au 2026-12-02 : `mod-ah-bot-plus` (`f685832`),
+`mod-content-manager` (`5cd44c0`), `mod-living-world` (`116926e`), `mod-native-hunts` (`81d865d`),
+`mod-weather-vibe` (`cb854eb`). Pour `mod-ah-bot-plus`, la branche `Development` est 33 commits
+derrière `master` : ne pas la suivre.
+
+### Modules ajoutés
+
+| Module | HEAD | Licence | SQL auto | Config | Client |
+|---|---|---|---|---|---|
+| `mod-ground-telegraphs` | `4f5fcf6` v1.1.1 | MIT | world : 4 | aucune | patch MPQ + DBC |
+| `mod-retail-professions` | `c988f55` | MIT | world : 3, chars : 2 | `.conf.dist` | addon + patch-z80 optionnel |
+
+Vérifications d'introduction :
+
+- **Build** : les deux dossiers sont collectés automatiquement par `GetModuleSourceList()` /
+  `CollectSourceFiles()` (`MODULES=static` dans `conf/dist/config.cmake`) ; aucun `CMakeLists.txt`
+  n'est requis dans un module. Les symboles de chargement correspondent aux noms de dossier
+  (`Addmod_ground_telegraphsScripts`, `Addmod_retail_professionsScripts`). Une reconfiguration
+  CMake puis un rebuild de `worldserver` restent nécessaires pour les compiler et les enregistrer.
+- **SQL** : le `UpdateFetcher` du core parcourt `modules/<module>/data/sql/db-*` récursivement et
+  applique les fichiers au démarrage. Noms de fichiers uniques, aucune collision avec les mises à
+  jour déjà appliquées. Plages d'ID libres dans `acore_world` : 90800–90879 (`item_template`,
+  `item_dbc`, `spell_dbc`, `skilllineability_dbc`), 9530000–9530899 (`gameobject_template`),
+  9700–9999 (`gameobjectdisplayinfo_dbc`), créatures 9530998–9530999. Les `DELETE` sont limités à
+  ces plages. Schémas vérifiés : `spell_dbc` 234 colonnes pour 234 valeurs, `item_dbc` 8,
+  `skilllineability_dbc` 14, les 138 colonnes listées de `item_template` existent ; la créature
+  15214 (clone du caster visuel) et `creature_template_movement.InteractionPauseTimer` existent.
+- **API core** : aucun usage des API de cooldown supprimées par le port SpellHistory
+  (`GetSpellCooldown`, `AddSpellCooldown`, …). `mod-ground-telegraphs` 1.1.1 est annoncé
+  compile-testé contre le master du 2026-11-28 ; la CI de `mod-retail-professions` est verte au
+  2026-11-18 (core du 2026-11-05) et son code ne touche à aucun cooldown.
+- **Conflits** : rien d'autre n'utilise la commande `.groundmark`, les tables `ground_telegraph_*`
+  / `mod_retail_professions_*`, ni les plages d'ID ci-dessus. `ChallengesApi.h` (`mod-challenges`)
+  est optionnel : absent ici, donc `RetailProfessions.Gear.PersonalChallenges` est sans effet et
+  l'équipement suit `Gear.AccountWide`. Aucune interaction avec `mod-challenge-modes`.
+- **Client** : `mod-ground-telegraphs` exige un patch MPQ (art + `GameObjectDisplayInfo.dbc`
+  fusionné avec le DBC du client) ; sans lui les marques sont invisibles, mais le serveur ne
+  casse pas. `mod-retail-professions` exige l'addon ; sans `patch-z80`, l'équipement de métier
+  s'affiche en icônes « ? » et ses recettes ne sortent pas — le reste fonctionne.
+
+### Reste à faire
+
+1. Reconfigurer CMake (GLOB des modules), rebuild `worldserver` + `make install`, redémarrer :
+   le binaire actuel ne contient pas les deux nouveaux modules. `mod-forever-journal` 2.8.0 est
+   addon seulement, donc sans rebuild.
+2. Au démarrage suivant, l'updater applique les SQL modules : 4 fichiers world
+   `mod-ground-telegraphs`, 3 world + 2 characters `mod-retail-professions`.
+3. Client : déployer `addon/Journal` 2.8.0, `RetailProfessions`, `patch-G.MPQ` v1.1.1 +
+   `GameObjectDisplayInfo.dbc` pour les telegraphs, et `patch-z80` si l'équipement de métier est
+   voulu.
+4. Configuration : `env/dist/etc/modules/mod_retail_professions.conf.dist` (copié) ; aucun
+   fichier de config pour `mod-ground-telegraphs`.
+
+Rien de tout cela n'a été exécuté : pas de build, pas de redémarrage, pas de push.
+
+## Audit du 2026-11-03
+
+Les mises à jour git ont été appliquées ensuite ; aucun rebuild ni restart n'a été lancé.
 
 Méthode : `git fetch --all --prune` dans chaque dépôt imbriqué, comparaison `HEAD...@{u}`,
 `git status --porcelain` pour les modifications locales. Pour `mod-world-party-scaling`, qui est

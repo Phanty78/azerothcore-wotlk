@@ -17,8 +17,9 @@
   (régénération, coûts de mana, taux des créatures, factions hostiles, pets/stats). Ce ne sont pas
   des modules.
 - **Modules :** un seul est suivi dans le dépôt serveur, `mod-world-party-scaling` (copie
-  vendorisée). Les dix autres, dont `mod-six-player-party`, sont des dépôts git séparés, ignorés
-  par le dépôt serveur.
+  vendorisée). Les quatorze autres, dont `mod-six-player-party` et les deux ajoutés le
+  2026-12-02 (`mod-ground-telegraphs`, `mod-retail-professions`), sont des dépôts git séparés,
+  ignorés par le dépôt serveur.
 - **Upstream :** les 52 commits jusqu'à `8e27b161d` sont fusionnés dans `d077d6fca` ; les images
   ont été reconstruites depuis `master` et les conteneurs recréés.
 
