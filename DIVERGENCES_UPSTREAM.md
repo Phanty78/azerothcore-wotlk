@@ -91,5 +91,4 @@ SpellHistory de schéma. Contrôles post-déploiement : monde démarré sans err
 set process priority class » est l'avertissement Docker habituel), ports 8085 et 3724 en écoute,
 `character_settings` (38), `vanilla_spell_cost` (370), rangs/factions restaurés intacts. Le
 worldserver inclut toujours `mod-six-player-party` (6 joueurs par groupe) et les patchs vanilla ;
-un clone propre du dépôt sans le module donnerait 5. Rollback :
-`backups/predeploy-20261127-175101` (dumps MySQL + `rollback-images.txt`).
+un clone propre du dépôt sans le module donnerait 5.

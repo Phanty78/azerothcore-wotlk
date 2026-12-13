@@ -1,2 +1,0 @@
-[acore/ac-wotlk-worldserver:master] id=sha256:88665d74d10772b70b30553214700e3822c0f6beff1813b63ac879bcfb5a769c
-[acore/ac-wotlk-authserver:master] id=sha256:aae4d67cc71d72a3300cbe07d637da88999da2c7d4e5367632d6a66772cbfeae
