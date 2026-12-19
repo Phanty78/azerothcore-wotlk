@@ -2,6 +2,14 @@
 
 AzerothCore is a C++ MMORPG server emulator for World of Warcraft 3.3.5a (WotLK), built with CMake, backed by MySQL.
 
+## Patch note automatically.
+- a chaque modification du serveur de prod (mac mini) , crée une patch notes en francais et publie (DISCORD_WEBHOOK_PATCHNOTES dans le .env)
+les élements doivent être indiqué par catégorie exemple :
+Gameplay :
+- la vie de tous les monstres passe d'un multiplicateur de un 1,25x à 1,3x
+Correvtif  :
+...
+
 ## Agent rules
 
 - **Do not configure or build unless explicitly asked.** Builds are slow and rarely needed for code changes.
