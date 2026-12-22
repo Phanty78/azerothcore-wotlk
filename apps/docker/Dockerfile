@@ -187,6 +187,13 @@ COPY --chown=$DOCKER_USER:$DOCKER_USER \
      --from=build \
      /azerothcore/env/dist/bin/worldserver /azerothcore/env/dist/bin/worldserver
 
+# mod-playerbots reads its SQL from <source>/modules/mod-playerbots at runtime:
+# copy only its SQL tree, not the whole module.
+COPY --chown=$DOCKER_USER:$DOCKER_USER \
+     --from=build \
+     /azerothcore/modules/mod-playerbots/data/sql/playerbots \
+     /azerothcore/modules/mod-playerbots/data/sql/playerbots
+
 VOLUME /azerothcore/env/dist/etc
 
 CMD ["worldserver"]

@@ -37,6 +37,7 @@
 #include "SpellInfo.h"
 #include "Tokenize.h"
 #include "World.h"
+#include "WorldSession.h"
 
 #include <algorithm>
 #include <charconv>
@@ -224,8 +225,16 @@ uint32 GetOnlineGroupSize(Player* player)
     uint32 onlineMembers = 0;
     for (GroupReference* reference = group->GetFirstMember(); reference; reference = reference->next())
     {
-        if (reference->GetSource())
-            ++onlineMembers;
+        Player* member = reference->GetSource();
+        if (!member)
+            continue;
+
+        // Bots must not raise the difficulty tier: only human (non-headless) sessions count.
+        WorldSession* session = member->GetSession();
+        if (session && session->IsHeadless())
+            continue;
+
+        ++onlineMembers;
     }
 
     return std::clamp<uint32>(onlineMembers, 1, MaxGroupSize);
