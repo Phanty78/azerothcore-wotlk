@@ -23,6 +23,8 @@
 #include "MMapMgr.h"
 #include "Map.h"
 #include "Metric.h"
+#include "Player.h"
+#include "WorldSession.h"
 
 // Blades Edge Arena Ropes normalization
 namespace
@@ -750,12 +752,13 @@ void PathGenerator::CreateFilter()
 {
     uint16 includeFlags = 0;
     uint16 excludeFlags = 0;
+    bool isHeadless = false;
 
     if (_source->IsCreature())
     {
         Creature* creature = (Creature*)_source;
         if (creature->CanWalk())
-            includeFlags |= NAV_GROUND;          // walk
+            includeFlags |= (NAV_GROUND | NAV_GROUND_STEEP);          // walk
 
         // creatures don't take environmental damage
         if (creature->CanEnterWater())
@@ -763,12 +766,29 @@ void PathGenerator::CreateFilter()
     }
     else // assume Player
     {
-        // perfect support not possible, just stay 'safe'
-        includeFlags |= (NAV_GROUND | NAV_WATER | NAV_MAGMA);
+        Player const* player = _source->ToPlayer();
+        WorldSession* session = player ? player->GetSession() : nullptr;
+        if (session && session->IsHeadless())
+        {
+            // Headless sessions (no client) cannot cope with steep ground and
+            // must never path through magma or slime.
+            includeFlags |= (NAV_GROUND | NAV_WATER);
+            excludeFlags |= (NAV_MAGMA | NAV_SLIME | NAV_GROUND_STEEP);
+            isHeadless = true;
+        }
+        else
+        {
+            // perfect support not possible, just stay 'safe'
+            includeFlags |= (NAV_GROUND | NAV_GROUND_STEEP | NAV_WATER | NAV_MAGMA);
+        }
     }
 
     _filter.setIncludeFlags(includeFlags);
     _filter.setExcludeFlags(excludeFlags);
+
+    // Headless sessions prefer land routes: make water traversal costlier.
+    if (isHeadless)
+        _filter.setAreaCost(NAV_WATER, 5.0f);
 
     UpdateFilter();
 }
