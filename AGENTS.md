@@ -2,10 +2,21 @@
 
 AzerothCore is a C++ MMORPG server emulator for World of Warcraft 3.3.5a (WotLK), built with CMake, backed by MySQL.
 
-## Branches Git
+## Branches Git et environnements
 
-- `main` : état de développement.
-- `prod` : reflète l’état du serveur de production (Mac mini).
+- `master` : développement sur le MacBook (`macbook-pro-de-mael.home`), dépôt
+  `/Users/test/Documents/git/wow/azerothcore-wotlk`. Stack Docker Compose : `ac-database`, `ac-authserver`,
+  `ac-worldserver` ; `ac-sleep` publie les ports 3724/8085 et gère la veille des serveurs.
+- `prod` : production sur Mac mini (`mael-Macmini6-2`, Ubuntu 24.04 LTS, x86_64), dépôt
+  `/home/mael/azerothcore-wotlk`. Accès SSH via Tailscale : `ssh mael@mael-macmini6-2` (ou
+  `ssh mael@100.72.161.44`). La configuration AzerothCore doit refléter exactement celle de `master` ; les chemins
+  propres à chaque hôte sont définis dans `.env`.
+- Sur les deux hôtes, `COMPOSE_FILE` dans `.env` charge `docker-compose.yml`, `docker-compose.override.yml`, puis
+  l’overlay `azeroth-sleep/docker/docker-compose.sleep.yml`. Les overrides de configuration sont dans
+  `conf/dist/env.ac`.
+- **Prod : ne jamais arrêter, redémarrer ou recréer les conteneurs sans autorisation explicite, des joueurs pouvant
+  être connectés.** Contrôles en lecture seule : `docker compose ps`, `docker ps`,
+  `docker logs --tail 100 <conteneur>`.
 
 ## Patch note automatically.
 - a chaque modification du serveur de prod (mac mini) , crée une patch notes en francais et publie (DISCORD_WEBHOOK_PATCHNOTES dans le .env)
